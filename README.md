@@ -1,5 +1,7 @@
 # DailyPilot Engine
 
+[![DailyPilot Engine CI](https://github.com/altmanAI/DailyPilot-Engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/altmanAI/DailyPilot-Engine/actions/workflows/ci.yml?query=branch%3Amain)
+
 > A transparent reference engine for turning a task list into a bounded, reviewable daily plan.
 
 **Humanity leads. Intelligence follows.**
@@ -122,7 +124,33 @@ On Windows PowerShell, activate with:
 .venv\Scripts\Activate.ps1
 ```
 
-The GitHub Actions workflow runs compilation, tests, and a CLI smoke test across supported Python versions.
+The [GitHub Actions workflow](.github/workflows/ci.yml) checks out and verifies the event commit, reports the Python runtime, creates an isolated environment, installs pytest, compiles the engine, CLI and test sources, runs the six pytest cases, and executes the documented sample CLI command. It runs on an Ubuntu 24.04 hosted runner using its provided Python 3 runtime; this is not a Python-version or operating-system compatibility matrix. The README badge tracks the actual workflow result on `main`, not the result of a local run or the approval status of a release.
+
+### What the tests establish
+
+A passing run establishes the following bounded assertions for the tested commit, fixtures and runtime.
+
+| Test | Assertion actually checked |
+|---|---|
+| `test_higher_importance_scores_higher` | The higher-importance task ranks first for the two matching-urgency examples. |
+| `test_nearer_deadline_scores_higher_when_other_fields_match` | The task due today ranks first against an otherwise matching task due in 14 days. |
+| `test_score_includes_inspectable_breakdown` | The returned breakdown contains exactly the six expected factor keys; numerical correctness of each value is not asserted. |
+| `test_big_focus_respects_budget_and_limit` | For the three supplied tasks, focus count is at most two and the combined selected effort is at most three hours (with a floating-point tolerance). |
+| `test_tasks_that_exceed_budget_are_parked` | The one-hour task is selected and the two-hour task is parked under the one-hour budget fixture. |
+| `test_profiles_are_valid_json_objects` | The three named profile files exist, parse as JSON objects, have a truthy name, positive effort budget and a focus limit of at least one. |
+
+Compilation checks that the targeted Python sources compile. The CLI smoke command checks that the example task file and worker profile can be loaded and processed and that the CLI completes without an uncaught error, including its local log-writing path. It does not independently assert the exact plan, console output or log contents.
+
+### What the tests do not establish
+
+- Exhaustive scoring correctness, exact factor values, weight calibration, stress-penalty behavior, tie-breaking, deadline edge cases, or correctness under all possible inputs.
+- Full input/schema validation, rejection of invalid or malicious data, numerical edge cases, or exhaustive selector invariants (including support-task placement and task uniqueness).
+- Enforcement of `max_stress_load`: the current selector does not enforce this profile setting.
+- Optimality, fairness, safety, wellbeing, accessibility, productivity gains, or suitability for high-stakes decisions.
+- Production readiness, security/privacy compliance, performance at scale, cross-platform or all advertised Python-version compatibility, external integrations, or reliable retention of audit records.
+- Human review, release approval, or independently measured real-world impact.
+
+A green badge means the configured checks passed for a workflow run on `main`; it is not certification, an authorization to deploy, or evidence that every behavior is tested. Consult the linked Actions run and commit for the actual evidence. Historical runner-startup failures are documented in [DP-002](https://github.com/altmanAI/DailyPilot-Engine/issues/4); a run with no executed test steps supplies no positive test evidence.
 
 ## Scoring model
 
